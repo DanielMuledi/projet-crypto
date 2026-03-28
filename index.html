@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoPro | Chiffrement Symétrique AES + César</title>
+  <style>
+    /* RESET & BASE */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at 20% 30%, #0a0f1e 0%, #03060c 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      line-height: 1.5;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* animated grain texture */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.045'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.4;
+    }
+
+    /* main container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* animated gradient title */
+    h1 {
+      font-size: 2.7rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 2.5rem;
+      background: linear-gradient(135deg, #e0e7ff, #a5b4fc, #818cf8);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 10px rgba(79, 70, 229, 0.2);
+      animation: fadeSlideDown 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    /* glassmorph cards */
+    .card {
+      background: rgba(15, 25, 45, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      padding: 1.8rem;
+      margin-bottom: 2rem;
+      transition: transform 0.25s ease, border-color 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(129, 140, 248, 0.5);
+      transform: translateY(-3px);
+    }
+
+    .card h2 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      background: linear-gradient(120deg, #c7d2fe, #a5b4fc);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      margin-bottom: 1.2rem;
+      display: inline-block;
+      border-left: 4px solid #818cf8;
+      padding-left: 1rem;
+    }
+
+    /* labels modern */
+    label {
+      display: block;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+      color: #a5b4fc;
+      margin-top: 1.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 1.2rem;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+      font-family: 'Fira Code', 'JetBrains Mono', monospace;
+      color: #f1f5f9;
+      transition: all 0.2s ease;
+      outline: none;
+      backdrop-filter: blur(4px);
+    }
+
+    input:focus, textarea:focus {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25);
+      background: rgba(10, 20, 35, 0.7);
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    /* neomorphic button group */
+    .buttons {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.8rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      flex: 1;
+      background: linear-gradient(105deg, #1e293b 0%, #0f172a 100%);
+      border: none;
+      border-radius: 3rem;
+      padding: 0.85rem 1.2rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      color: #e2e8f0;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+    }
+
+    button:hover {
+      background: linear-gradient(105deg, #2d3a5e 0%, #1e293b 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 24px -10px rgba(79, 70, 229, 0.4);
+      border-color: #818cf8;
+      color: white;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    /* hint modern badge */
+    .hint {
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      border-radius: 2rem;
+      padding: 0.8rem 1.5rem;
+      text-align: center;
+      font-size: 0.85rem;
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      width: fit-content;
+      margin: 1rem auto 0;
+      color: #b9c7e6;
+    }
+
+    /* navbar glassmorphic fixed */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.9rem 2rem;
+      background: rgba(6, 12, 24, 0.75);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(129, 140, 248, 0.3);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .nav-brand {
+      font-weight: 800;
+      font-size: 1.5rem;
+      background: linear-gradient(125deg, #c084fc, #60a5fa);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .navbar nav a {
+      color: #cbd5e6;
+      text-decoration: none;
+      margin-left: 1.8rem;
+      font-weight: 500;
+      transition: 0.2s;
+      font-size: 0.95rem;
+      position: relative;
+    }
+
+    .navbar nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: #818cf8;
+      transition: width 0.2s ease;
+      border-radius: 2px;
+    }
+
+    .navbar nav a:hover::after {
+      width: 100%;
+    }
+
+    .navbar nav a:hover {
+      color: #f0f3ff;
+    }
+
+    /* info card specific */
+    #info p {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #cbd5e6;
+    }
+
+    /* animations */
+    @keyframes fadeSlideDown {
+      0% {
+        opacity: 0;
+        transform: translateY(-25px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* responsive */
+    @media (max-width: 720px) {
+      .container {
+        padding: 1.2rem;
+      }
+      h1 {
+        font-size: 1.9rem;
+      }
+      .buttons {
+        flex-direction: column;
+      }
+      button {
+        width: 100%;
+      }
+      .navbar {
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.7rem;
+      }
+      .navbar nav a {
+        margin: 0 0.8rem;
+      }
+      .card {
+        padding: 1.3rem;
+      }
+    }
+
+    /* custom scroll */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0f1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4f46e5;
+      border-radius: 12px;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="nav-brand">✦ CRYPTO PRO ✦</div>
+  <nav>
+    <a href="#cesar">César</a>
+    <a href="#aes">AES-GCM</a>
+    <a href="#info">À propos</a>
+  </nav>
+</header>
+
+<main class="container">
+  <h1>⚡ Chiffrement symétrique<br><span style="font-size: 1.3rem;">AES-256 GCM + César</span></h1>
+
+  <!-- César Card -->
+  <section class="card" id="cesar">
+    <h2>🗝️ César Shift</h2>
+    <label>📄 Texte clair / chiffré</label>
+    <textarea id="cesarInput" placeholder="Entrez votre message secret..."></textarea>
+
+    <label>🔁 Décalage (1-25)</label>
+    <input id="cesarShift" type="number" min="1" max="25" value="3" step="1" />
+
+    <div class="buttons">
+      <button id="cesarEncrypt">🔒 Chiffrer</button>
+      <button id="cesarDecrypt">🔓 Déchiffrer</button>
+    </div>
+
+    <label>✨ Résultat</label>
+    <textarea id="cesarOutput" readonly placeholder="Le résultat apparaîtra ici..."></textarea>
+  </section>
+
+  <!-- AES Card -->
+  <section class="card" id="aes">
+    <h2>🔐 AES-256 GCM</h2>
+    <label>🔑 Clé symétrique (min. 16 caractères)</label>
+    <input id="aesKey" type="password" placeholder="Clé forte recommandée" />
+
+    <label>📝 Message</label>
+    <textarea id="aesInput" placeholder="Texte à chiffrer / déchiffrer"></textarea>
+
+    <div class="buttons">
+      <button id="aesEncrypt">🔒 Chiffrer (AES-GCM)</button>
+      <button id="aesDecrypt">🔓 Déchiffrer (AES-GCM)</button>
+    </div>
+
+    <label>🔐 Résultat (base64 / texte)</label>
+    <textarea id="aesOutput" readonly placeholder="Résultat chiffré ou déchiffré"></textarea>
+  </section>
+
+  <div class="hint">
+    💡 Les opérations AES utilisent l'API Web Crypto avec PBKDF2 (sel + itérations). La sortie inclut sel+iv+tag.
+  </div>
+
+  <section class="card" id="info">
+    <h2>🛡️ À propos</h2>
+    <p>Ce simulateur local ne transmet aucune donnée. Chiffrement de bout en bout dans votre navigateur.  
+    Utilisez des mots de passe complexes pour AES (≥16 caractères) et gardez-les secrets.  
+    Le chiffrement de César est éducatif — pour des données sensibles, préférez AES-GCM.</p>
+  </section>
+</main>
+
+<script>
+  // ---------- César ----------
+  function cesarTransform(text, shift) {
+    return text.replace(/[a-zA-Z]/g, (ch) => {
+      const base = ch === ch.toUpperCase() ? 65 : 97;
+      const code = ((ch.charCodeAt(0) - base + shift) % 26 + 26) % 26 + base;
+      return String.fromCharCode(code);
+    });
+  }
+
+  // base64 helpers
+  const toBase64 = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str)));
+  const fromBase64 = (b64) => {
+    try {
+      return new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+    } catch { return null; }
+  };
+
+  // ---------- AES with Web Crypto ----------
+  async function deriveAesKey(password, salt) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: salt,
+        iterations: 120000,    // robust iteration count
+        hash: "SHA-256",
+      },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptAES(plaintext, password) {
+    const encoder = new TextEncoder();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12)); // 96 bits GCM
+    const key = await deriveAesKey(password, salt);
+    const encrypted = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: iv },
+      key,
+      encoder.encode(plaintext)
+    );
+    // combine: salt (16) + iv (12) + ciphertext
+    const combined = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+    combined.set(salt, 0);
+    combined.set(iv, salt.length);
+    combined.set(new Uint8Array(encrypted), salt.length + iv.length);
+    // convert to base64 string for output
+    let binaryStr = "";
+    for (let i = 0; i < combined.length; i++) {
+      binaryStr += String.fromCharCode(combined[i]);
+    }
+    return btoa(binaryStr);
+  }
+
+  async function decryptAES(encryptedBase64, password) {
+    try {
+      let binaryString;
+      try {
+        binaryString = atob(encryptedBase64);
+      } catch {
+        return "❌ Erreur : Base64 invalide";
+      }
+      const data = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        data[i] = binaryString.charCodeAt(i);
+      }
+      if (data.length < 28) return "❌ Données corrompues (trop court)";
+      const salt = data.slice(0, 16);
+      const iv = data.slice(16, 28);
+      const ciphertext = data.slice(28);
+      const key = await deriveAesKey(password, salt);
+      const decrypted = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: iv },
+        key,
+        ciphertext
+      );
+      return new TextDecoder().decode(decrypted);
+    } catch (err) {
+      console.error(err);
+      return "❌ Échec du déchiffrement : clé incorrecte ou données altérées";
+    }
+  }
+
+  // ------------------------- DOM Elements -------------------------
+  const cesarInput = document.getElementById("cesarInput");
+  const cesarShift = document.getElementById("cesarShift");
+  const cesarOutput = document.getElementById("cesarOutput");
+
+  const aesKeyInput = document.getElementById("aesKey");
+  const aesInput = document.getElementById("aesInput");
+  const aesOutput = document.getElementById("aesOutput");
+
+  // César events
+  document.getElementById("cesarEncrypt").addEventListener("click", () => {
+    const shiftVal = Number(cesarShift.value) || 0;
+    const result = cesarTransform(cesarInput.value, shiftVal);
+    cesarOutput.value = result;
+  });
+
+  document.getElementById("cesarDecrypt").addEventListener("click", () => {
+    const shiftVal = Number(cesarShift.value) || 0;
+    const result = cesarTransform(cesarInput.value, -shiftVal);
+    cesarOutput.value = result;
+  });
+
+  // AES handlers with async & feedback
+  document.getElementById("aesEncrypt").addEventListener("click", async () => {
+    const key = aesKeyInput.value;
+    if (!key || key.length < 16) {
+      aesOutput.value = "⚠️ La clé doit contenir au moins 16 caractères (sécurité requise)";
+      return;
+    }
+    if (!aesInput.value.trim()) {
+      aesOutput.value = "📝 Veuillez entrer un texte à chiffrer.";
+      return;
+    }
+    aesOutput.value = "⏳ Chiffrement en cours...";
+    try {
+      const encrypted = await encryptAES(aesInput.value, key);
+      aesOutput.value = encrypted;
+    } catch (err) {
+      console.error(err);
+      aesOutput.value = "❌ Erreur technique lors du chiffrement";
+    }
+  });
+
+  document.getElementById("aesDecrypt").addEventListener("click", async () => {
+    const key = aesKeyInput.value;
+    if (!key || key.length < 16) {
+      aesOutput.value = "⚠️ Clé trop courte (≥16 caractères requis)";
+      return;
+    }
+    if (!aesInput.value.trim()) {
+      aesOutput.value = "🔐 Entrez le texte chiffré (base64) à déchiffrer.";
+      return;
+    }
+    aesOutput.value = "⏳ Déchiffrement en cours...";
+    try {
+      const decrypted = await decryptAES(aesInput.value, key);
+      aesOutput.value = decrypted;
+    } catch (err) {
+      aesOutput.value = "❌ Erreur : impossible de déchiffrer (vérifiez la clé)";
+    }
+  });
+
+  // smooth anchor scrolling
+  document.querySelectorAll('.navbar a').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      e.preventDefault();
+      const targetId = this.getAttribute('href').substring(1);
+      const targetElement = document.getElementById(targetId);
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+</script>
+</body>
+</html>
